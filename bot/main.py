@@ -12,9 +12,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
+DEV_GUILD_ID = os.getenv("DEV_GUILD_ID")
 
 if not BOT_TOKEN:
-    raise ValueError("Bot Token is missing Check your .env file.")
+    raise ValueError("Bot Token is missing! Check your .env file.")
 
 intents = discord.Intents.default()
 intents.members = True
@@ -33,12 +34,18 @@ class Kuhaku(commands.Bot):
             await self.load_extension(f"cogs.{file.stem}")
             print(f"Loaded cog: {file.stem}")
 
-        synced = await self.tree.sync()
-        print(f"Synced {len(synced)} slash command(s).")
+        if DEV_GUILD_ID:
+            guild = discord.Object(id=int(DEV_GUILD_ID))
+            self.tree.copy_global_to(guild=guild)
+            synced = await self.tree.sync(guild=guild)
+            print(f"Instant-synced {len(synced)} command(s) to dev server!")
+        else:
+            synced = await self.tree.sync()
+            print(f"Globally synced {len(synced)} command(s)!")
 
 bot = Kuhaku()
 
-CONFIG_FILE = Path(__file__).resolve().parent / "welcome_config.json"
+CONFIG_FILE = Path(__file__).resolve().parent / "config.json"
 
 def load_config() -> dict:
     if not CONFIG_FILE.exists():
@@ -119,7 +126,7 @@ async def create_goodbye_card(member: discord.Member) -> discord.File:
     )
     background.text(
         (450, 315),
-        f"Take care of yourself.",
+        "Take care of yourself.",
         color="#ffce42",
         font=poppins_regular,
         align="center"
@@ -129,8 +136,7 @@ async def create_goodbye_card(member: discord.Member) -> discord.File:
 
 @bot.event
 async def on_ready():
-        synced = await bot.tree.sync()
-        print(f"Logged in as {bot.user}! Synced {len(synced)} command(s).")
+    print(f"Logged in as {bot.user}!")
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
@@ -143,13 +149,15 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
 
 @bot.event
 async def on_member_join(member: discord.Member):
-    config = load_config()
-    guild_id = str(member.guild.id)
+    if member.bot:
+        return
 
-    if guild_id not in config:
+    config = load_config()
+    channel_id = config.get(str(member.guild.id), {}).get("welcome_channel")
+    if not channel_id:
         return
     
-    channel = bot.get_channel(config[guild_id])
+    channel = bot.get_channel(channel_id)
     if not channel:
         return
     
@@ -158,25 +166,32 @@ async def on_member_join(member: discord.Member):
 
 @bot.event
 async def on_member_remove(member: discord.Member):
-    config = load_config()
-    guild_id = str(member.guild.id)
+    if member.bot:
+        return
 
-    if guild_id not in config:
+    config = load_config()
+    channel_id = config.get(str(member.guild.id), {}).get("welcome_channel")
+    if not channel_id:
         return
     
-    channel = bot.get_channel(config[guild_id])
+    channel = bot.get_channel(channel_id)
     if not channel:
         return
     
     file = await create_goodbye_card(member)
-    await channel.send(f"Goodbye, {member.mention}.", file=file)
+    await channel.send(f"Goodbye, **{member.name}**.", file=file)
 
 @bot.tree.command(name="welcome", description="Set a channel to send welcome card channel")
 @app_commands.describe(channel="The channel where welcome cards will be sent")
 @app_commands.checks.has_permissions(administrator=True)
 async def setwelcome(interaction: discord.Interaction, channel: discord.TextChannel):
     config = load_config()
-    config[str(interaction.guild.id)] = channel.id
+    guild_id = str(interaction.guild.id)
+
+    if guild_id not in config:
+        config[guild_id] = {}
+
+    config[guild_id]["welcome_channel"] = channel.id
     save_config(config)
 
     await interaction.response.send_message(
