@@ -26,7 +26,7 @@
 2. **Configure environment variables:**
    Create a `.env` file in the root `Kuhaku/` folder and add your bot token:
    ```env
-   DISCORD_TOKEN=your_discord_bot_token_here
+   BOT_TOKEN=your_discord_bot_token_here
    ```
 
 3. **Enable Discord Intents:**
