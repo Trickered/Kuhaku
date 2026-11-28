@@ -33,7 +33,9 @@ class ServerAge(commands.Cog):
         if not isinstance(channel, discord.VoiceChannel):
             return
 
-        days = (discord.utils.utcnow() - guild.created_at).days
+        now = discord.utils.utcnow().astimezone(TZ)
+        created = guild.created_at.astimezone(TZ)
+        days = (now.date() - created.date()).days
         new_name = f"📅 𝓢𝓔𝓡𝓥𝓔𝓡 𝓐𝓖𝓔: {days} days"
 
         if channel.name != new_name:
@@ -77,7 +79,7 @@ class ServerAge(commands.Cog):
 
         await self.update_age_counter(interaction.guild, channel.id)
 
-        await interaction.followup.send(f"✅ Server age voice channel set to **{channel.id}**!", ephemeral=True)
+        await interaction.followup.send(f"✅ Server age voice channel set to **{channel.name}**!", ephemeral=True)
 
     @serverage.error
     async def serverage_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
