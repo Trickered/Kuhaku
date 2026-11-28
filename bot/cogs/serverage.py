@@ -12,6 +12,7 @@ RUN_TIMES = [time(hour=h, tzinfo=TZ) for h in range(24)]
 class ServerAge(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.age_update.start()
 
     def cog_unload(self):
         self.age_update.cancel()
