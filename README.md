@@ -24,7 +24,6 @@
 | `/welcome [channel]` | Administrator | Sets the text channel where Welcome and Goodbye cards are sent. |
 | `/setcounter [channel]` | Administrator | Sets the voice channel that shows the live human member count. |
 | `/server-age [channel]` | Administrator | Sets the voice channel that shows the server age in days. |
-| `/testwelcome` | Everyone | Previews the Welcome card using your own profile. |
 | `/giveaway [title] [roles] [minutes] [winners]` | Everyone | Starts a timed giveaway. `winners` defaults to 1. |
 | `/reroll [message_id] [winners]` | Manage Server | Picks new winner(s) for an ended giveaway. |
 

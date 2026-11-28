@@ -207,10 +207,4 @@ async def setwelcome_error(interaction: discord.Interaction, error: app_commands
             ephemeral=True
         )
 
-@bot.tree.command(name="testwelcome", description="Preview the welcome card with your profile")
-async def testwelcome(interaction: discord.Interaction):
-    await interaction.response.defer()
-    file = await create_welcome_card(interaction.user)
-    await interaction.followup.send(f"Welcome to the server, {interaction.user.mention}!", file=file)
-
 bot.run(BOT_TOKEN)
