@@ -36,7 +36,7 @@ class ServerAge(commands.Cog):
         now = discord.utils.utcnow().astimezone(TZ)
         created = guild.created_at.astimezone(TZ)
         days = (now.date() - created.date()).days
-        new_name = f"📅 𝓢𝓔𝓡𝓥𝓔𝓡 𝓐𝓖𝓔: {days} days"
+        new_name = f"📅 𝓢𝓔𝓡𝓥𝓔𝓡 𝓐𝓖𝓔: {days} 𝓓𝓐𝓨𝓢"
 
         if channel.name != new_name:
             try:
