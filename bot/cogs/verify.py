@@ -44,7 +44,7 @@ def build_profile_embed(member: discord.Member, name: str, age: int, gender: str
     return embed
 
 class VerifyModal(discord.ui.Modal, title="Verify"):
-    name = discord.ui.TextInput(label="Name", placeholder="ชื่อเล่น, ชื่อที่อยากให้เรียก, Aka.", max_length=32)
+    user_name = discord.ui.TextInput(label="Name", placeholder="ชื่อเล่น, ชื่อที่อยากให้เรียก, Aka.", max_length=32)
     age = discord.ui.TextInput(label="Age", placeholder="อายุเท่าไหร่", max_length=2)
     gender = discord.ui.Label(
         text="Gender",
