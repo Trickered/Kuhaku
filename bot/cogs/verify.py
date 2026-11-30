@@ -6,6 +6,7 @@ from discord import app_commands
 from discord.ext import commands
 
 MEMBER_FILE = Path(__file__).resolve().parent.parent / "member.json"
+GIF_PATH = Path(__file__).resolve().parent.parent / "verify.gif"
 TZ = timezone(timedelta(hours=7))
 
 def load_data() -> dict:
@@ -203,7 +204,17 @@ class Verify(commands.Cog):
             description="Click the button below and fill the form to unlock the server.",
             color=discord.Color.gold(),
         )
-        await interaction.channel.send(embed=embed, view=VerifyView())
+
+        if GIF_PATH.exists():
+            embed.set_image(url=f"attachment:://{GIF_PATH.name}")
+            await interaction.channel.send(
+                embed=embed,
+                view=VerifyView(),
+                file=discord.File(GIF_PATH),
+            )
+        else:
+            await interaction.channel.send(embed=embed, view=VerifyView())
+            
         await interaction.response.send_message("✅ Panel posted.", ephemeral=True)
 
 async def setup(bot: commands.Bot):
