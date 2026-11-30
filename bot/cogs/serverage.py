@@ -65,6 +65,7 @@ class ServerAge(commands.Cog):
     @app_commands.command(name="server-age", description="Set the voice channel for show server age")
     @app_commands.describe(channel="Select the voice channel to display")
     @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.guild_only
     async def serverage(self, interaction: discord.Interaction, channel: discord.VoiceChannel):
         await interaction.response.defer(ephemeral=True)
 

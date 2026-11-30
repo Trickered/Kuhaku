@@ -59,6 +59,7 @@ class MemberCounter(commands.Cog):
     @app_commands.command(name="setcounter", description="Set the voice channel for the live member counter")
     @app_commands.describe(channel="Select the voice channel to display the member count")
     @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.guild_only()
     async def setcounter(self, interaction: discord.Interaction, channel: discord.VoiceChannel):
         await interaction.response.defer(ephemeral=True)
 

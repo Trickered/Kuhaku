@@ -2,3 +2,5 @@ __pycache__/
 .env
 *.pyc
 bot/config.json
+bot/member.json
+venv/

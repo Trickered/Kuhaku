@@ -184,6 +184,7 @@ async def on_member_remove(member: discord.Member):
 @bot.tree.command(name="welcome", description="Set a channel to send welcome card channel")
 @app_commands.describe(channel="The channel where welcome cards will be sent")
 @app_commands.checks.has_permissions(administrator=True)
+@app_commands.guild_only()
 async def setwelcome(interaction: discord.Interaction, channel: discord.TextChannel):
     config = load_config()
     guild_id = str(interaction.guild.id)

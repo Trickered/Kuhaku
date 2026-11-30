@@ -47,6 +47,7 @@ class giveaway(commands.Cog):
     @app_commands.describe(roles="What roles is able to join? @everyone will make everyone joinable")
     @app_commands.describe(minutes="How many minutes until the giveaway ends?")
     @app_commands.describe(winners="How many winners?")
+    @app_commands.guild_only()
     async def giveaway_create(self, interaction: discord.Interaction, title: str, roles: discord.Role, minutes: int, winners: app_commands.Range[int, 1, 20] = 1):
         end_time = discord.utils.utcnow() + timedelta(minutes=minutes)
         timer = discord.utils.format_dt(end_time, style="R")
@@ -88,6 +89,7 @@ class giveaway(commands.Cog):
         ended_embed = discord.Embed(
             title="🎉 GIVEAWAY ENDED",
             description=(
+                "═════════════════════\n"
                 f"# {title}\n"
                 f"{result}\n"
                 f"👥 Entries: {len(view.entries)}"
@@ -103,6 +105,7 @@ class giveaway(commands.Cog):
     @app_commands.describe(message_id="Giveaway message ID (right-click the message, Copy message ID)")
     @app_commands.describe(winners="How many new winners?")
     @app_commands.checks.has_permissions(manage_guild=True)
+    @app_commands.guild_only()
     async def reroll(self, interaction: discord.Interaction, message_id: str, winners: app_commands.Range[int, 1, 20] = 1,):
 
         if not message_id.isdigit() or int(message_id) not in self.ended:
