@@ -91,7 +91,7 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
                 if doc_message_id:
                     try:
                         message = await channel.fetch_message(doc_message_id)
-                    except:
+                    except discord.NotFound:  # FIXED: was a bare "except:"
                         message = None
                 if message:
                     await message.edit(embed=embed)
@@ -110,13 +110,7 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
         }
         save_data(data)
 
-        channel_id = guild_data.get("documents_channel")
-        channel = interaction.guild.get_channel(channel_id) if channel_id else None
-        if isinstance(channel, discord.TextChannel):
-            try:
-                await channel.send(embed=build_profile_embed(interaction.user, name, age, gender))
-            except discord.HTTPException as e:
-                print(f"⚠️ Could not post to documents channel: {e}")
+        # FIXED: the old block that posted a second embed was removed from here
 
         role_id = guild_data.get("verified_role")
         role = interaction.guild.get_role(role_id) if role_id else None
@@ -132,7 +126,7 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
             except discord.Forbidden:
                 msg = "✅ Info saved, but I couldn't give you the role. Please tell an admin."
 
-        await interaction.response.send_message(msg, ephemeral=True)
+        await interaction.followup.send(msg, ephemeral=True)  # FIXED: was response.send_message
 
 class VerifyView(discord.ui.View):
     def __init__(self):
@@ -141,12 +135,15 @@ class VerifyView(discord.ui.View):
     @discord.ui.button(label="Verify", emoji="✅", style=discord.ButtonStyle.green, custom_id="verify:open")
     async def verify_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         data = load_data()
-        profile = data.get(str(interaction.guild.id), {}.get("profiles", {}).get(str(interaction.user.id)))
-        await interaction.response.send_modal(VerifyModal())
+        profile = data.get(str(interaction.guild.id), {}).get("profiles", {}).get(str(interaction.user.id))  # FIXED: parentheses
+        await interaction.response.send_modal(VerifyModal(profile))  # FIXED: pass the profile
 
 class Verify(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+
+    async def cog_load(self):
+        self.bot.add_view(VerifyView())
 
     @app_commands.command(name="verify-test", description="Open the verify modal (test)")
     @app_commands.guild_only()
@@ -180,7 +177,7 @@ class Verify(commands.Cog):
             )
             return
 
-        embed = build_profile_embed(member, profile["name"], profile["age"], profile["gender"])
+        embed = build_profile_embed(member, profile["name"], current_age(profile), profile["gender"])  # FIXED: current_age
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="set_verify_role", description="Set the role given after verification")
