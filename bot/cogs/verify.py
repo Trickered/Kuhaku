@@ -198,7 +198,7 @@ class Verify(commands.Cog):
         )
 
     @app_commands.command(name="verify-panel", description="Post the verification panel in this channel")
-    @app_commands.checks.has_permission(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     @app_commands.guild_only()
     async def verify_panel(self, interaction: discord.Interaction):
         embed = discord.Embed(
