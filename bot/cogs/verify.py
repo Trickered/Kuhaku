@@ -1,10 +1,12 @@
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 MEMBER_FILE = Path(__file__).resolve().parent.parent / "member.json"
+TZ = timezone(timedelta(hours=7))
 
 def load_data() -> dict:
     if not MEMBER_FILE.exists():
@@ -16,6 +18,13 @@ def load_data() -> dict:
 def save_data(data: dict):
     with open(MEMBER_FILE, "w") as f:
         json.dump(data, f, indent=4)
+
+def current_year() -> int:
+    return datetime.now(TZ).year
+
+def current_age(profile: dict) -> int:
+    year_passed = current_year() - profile.get("age_year", current_year())
+    return profile["age"] + year_passed
 
 def build_profile_embed(member: discord.Member, name: str, age: int, gender: str) -> discord.Embed:
     embed = discord.Embed(
@@ -48,10 +57,20 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
         ),
     )
 
+    def __init__(self, profile: dict | None = None):
+        super().__init__()
+        if profile:
+            self.user_name.default = profile["name"]
+            self.age.default = str(current_age(profile))
+            for option in self.gender.component.options:
+                option.default = option.label == profile["gender"]
+
     async def on_submit(self, interaction: discord.Interaction):
         if not self.age.value.isdigit():
             await interaction.response.send_message("❌ Age must be a number.", ephemeral=True)
             return
+
+        await interaction.response.defer(ephemeral=True)
 
         name = self.user_name.value.strip()
         age = int(self.age.value)
@@ -60,7 +79,35 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
         data = load_data()
         guild_data = data.setdefault(str(interaction.guild.id), {})
         profiles = guild_data.setdefault("profiles", {})
-        profiles[str(interaction.user.id)] = {"name": name, "age": age, "gender": gender}
+        old = profiles.get(str(interaction.user.id))
+        doc_message_id = old.get("doc_message_id") if old else None
+
+        embed = build_profile_embed(interaction.user, name, age, gender)
+        documents_id = guild_data.get("documents_channel")
+        channel = interaction.guild.get_channel(documents_id) if documents_id else None
+        if isinstance(channel, discord.TextChannel):
+            try:
+                message = None
+                if doc_message_id:
+                    try:
+                        message = await channel.fetch_message(doc_message_id)
+                    except:
+                        message = None
+                if message:
+                    await message.edit(embed=embed)
+                else:
+                    message = await channel.send(embed=embed)
+                    doc_message_id = message.id
+            except discord.HTTPException as e:
+                print(f"⚠️ Could not update documents channel: {e}")
+
+        profiles[str(interaction.user.id)] = {
+            "name": name,
+            "age": age,
+            "age_year": current_year(),
+            "gender": gender,
+            "doc_message_id": doc_message_id,
+        }
         save_data(data)
 
         channel_id = guild_data.get("documents_channel")
@@ -71,7 +118,31 @@ class VerifyModal(discord.ui.Modal, title="Verify"):
             except discord.HTTPException as e:
                 print(f"⚠️ Could not post to documents channel: {e}")
 
-        await interaction.response.send_message("✅ Your info has been saved.", ephemeral=True)
+        role_id = guild_data.get("verified_role")
+        role = interaction.guild.get_role(role_id) if role_id else None
+
+        if role is not None and role in interaction.user.roles:
+            msg = "✅ Your info has been updated."
+        elif role is None:
+            msg = "✅ Info saved, but no Verified role is set. Please tell an admin."
+        else:
+            try:
+                await interaction.user.add_roles(role, reason="Passed verification steps.")
+                msg = "✅ You are verified! Welcome."
+            except discord.Forbidden:
+                msg = "✅ Info saved, but I couldn't give you the role. Please tell an admin."
+
+        await interaction.response.send_message(msg, ephemeral=True)
+
+class VerifyView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Verify", emoji="✅", style=discord.ButtonStyle.green, custom_id="verify:open")
+    async def verify_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        data = load_data()
+        profile = data.get(str(interaction.guild.id), {}.get("profiles", {}).get(str(interaction.user.id)))
+        await interaction.response.send_modal(VerifyModal())
 
 class Verify(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -111,6 +182,32 @@ class Verify(commands.Cog):
 
         embed = build_profile_embed(member, profile["name"], profile["age"], profile["gender"])
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="set_verify_role", description="Set the role given after verification")
+    @app_commands.describe(role="The Verified role")
+    @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.guild_only()
+    async def set_verify_role(self, interaction: discord.Interaction, role: discord.Role):
+        data = load_data()
+        guild_data = data.setdefault(str(interaction.guild.id), {})
+        guild_data["verified_role"] = role.id
+        save_data(data)
+
+        await interaction.response.send_message(
+            f"✅ Verified role set to {role.mention}!", ephemeral=True
+        )
+
+    @app_commands.command(name="verify-panel", description="Post the verification panel in this channel")
+    @app_commands.checks.has_permission(administrator=True)
+    @app_commands.guild_only()
+    async def verify_panel(self, interaction: discord.Interaction):
+        embed = discord.Embed(
+            title="𝐕𝐄𝐑𝐈𝐅𝐈𝐂𝐀𝐓𝐈𝐎𝐍",
+            description="Click the button below and fill the form to unlock the server.",
+            color=discord.Color.gold(),
+        )
+        await interaction.channel.send(embed=embed, view=VerifyView())
+        await interaction.response.send_message("✅ Panel posted.", ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Verify(bot))
