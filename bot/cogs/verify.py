@@ -206,7 +206,7 @@ class Verify(commands.Cog):
         )
 
         if GIF_PATH.exists():
-            embed.set_image(url=f"attachment:://{GIF_PATH.name}")
+            embed.set_image(url=f"attachment://{GIF_PATH.name}")
             await interaction.channel.send(
                 embed=embed,
                 view=VerifyView(),
